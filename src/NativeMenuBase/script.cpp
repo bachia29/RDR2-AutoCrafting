@@ -48,20 +48,30 @@ HELP & INFO:
 bool bInitialized = false;
 
 bool crafting_boost = true;
+bool craft_triple = false;
+
+Prompt prSetText = 0;
+std::string prSetTextString;
+Prompt prJustPressed = 0;
+Prompt prPressed = 0;
+Prompt prRegistered = 0;
+
+
 struct craftprompt {
-	bool agn, stow, craft;
+	bool craft_faster, craft_again, cook, cook_again, stow, craft;
 	Prompt prompt;
 
 	void restore() {
-		agn = false;
+		craft_faster = false;
+		craft_again = false;
+		cook = false;
+		cook_again = false;
 		stow = false;
 		craft = false;
 		prompt = 0;
 	}
 }crafting_prompt;
 std::uint64_t skipping_frame;
-
-bool craft_triple = true;
 
 rage::scrThread** m_CurrentScriptThread;
 using _getnativehandler = rage::scrNativeHandler(*)(rage::scrNativeHash hash);
@@ -77,306 +87,182 @@ void InitializeMenu()
 		{
 			sub->AddBoolOption("AutoCraft", "", &crafting_boost);
 			sub->AddBoolOption("3x Craft", "", &craft_triple);
-	});
+		});
 
-	PRINT_INFO("Adding Hooks...");
 	LOG_INFO("Adding Hooks...");
 	{
-
-		//Auto Crafting
-		//NHOOK("_UI_PROMPT_SET_TEXT", exe_base + 0x1061B48, {
-		//	if (!IsScript(954940763)) goto quit;
-		//	
-		//	if (crafting_boost) {
-		//		PRINT_INFO_SCRIPT("Prompt:", ctx->get_arg<Prompt>(0), " Text:", ctx->get_arg<const char*>(1));
-		//		if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_COOK_AGN") {
-		//			crafting_prompt.restore();
-		//			crafting_prompt.agn = true;
-		//			crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-		//		}
-		//		else if (std::string(ctx->get_arg<const char*>(1)) == "STOW_ITEM") {
-		//			crafting_prompt.restore();
-		//			crafting_prompt.stow = true;
-		//			crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-		//		}
-		//		else if (std::string(ctx->get_arg<const char*>(1)) == "CRAFT_FASTER") {
-		//			crafting_prompt.restore();
-		//			crafting_prompt.craft = true;
-		//			crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-		//		}
-		//		else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_MAKE_AGN") {
-		//			crafting_prompt.restore();
-		//			crafting_prompt.agn = true;
-		//			crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-		//		}
-		//	}
-		//	
-		//
-		//	quit:
-		//	CALL("_UI_PROMPT_SET_TEXT");
-		//	});
-		//NHOOK("_UI_PROMPT_REGISTER_END", exe_base + 0x1061794, {
-		//	if (!IsScript(954940763)) goto quit;
-		//	
-		//	if (crafting_boost) {
-		//		//PRINT_INFO_SCRIPT("Logging Prompt:", crafting_prompt.prompt, "   ", ctx->get_arg<Prompt>(0));
-		//		if (crafting_prompt.prompt != 0 && ctx->get_arg<Prompt>(0) == crafting_prompt.prompt) {
-		//			if (crafting_prompt.stow || crafting_prompt.agn || crafting_prompt.craft) {
-		//				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(ctx->get_arg<Prompt>(0), 3800, 1000);
-		//			}
-		//		}
-		//	}
-		//
-		//	quit:
-		//	CALL("_UI_PROMPT_REGISTER_END");
-		//	});
-		//NHOOK("_UI_PROMPT_IS_JUST_PRESSED", exe_base + 0x10616A0, {
-		//	if (!IsScript(954940763)) goto quit;
-		//	
-		//	if (crafting_boost) {
-		//		//PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-		//		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == ctx->get_arg<Prompt>(0)) {
-		//			PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-		//			PRINT_INFO("", crafting_prompt.agn, " ", crafting_prompt.stow);
-		//			if (crafting_prompt.agn || crafting_prompt.stow || crafting_prompt.craft) {
-		//				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(ctx->get_arg<Prompt>(0))) {
-		//					ctx->set_return_value<bool>(true);
-		//					return;
-		//				}
-		//			}
-		//		}
-		//	}
-		//
-		//	quit:
-		//	CALL("_UI_PROMPT_IS_JUST_PRESSED");
-		//	});
-		//NHOOK("_UI_PROMPT_IS_PRESSED", exe_base + 0x10616E8, {
-		//	if (!IsScript(954940763)) goto quit;
-		//
-		//	if (crafting_boost) {
-		//		//PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-		//		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == ctx->get_arg<Prompt>(0)) {
-		//			PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-		//			PRINT_INFO("", crafting_prompt.agn, " ", crafting_prompt.stow);
-		//			if (crafting_prompt.agn || crafting_prompt.stow || crafting_prompt.craft) {
-		//				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(ctx->get_arg<Prompt>(0))) {
-		//					ctx->set_return_value<bool>(true);
-		//					return;
-		//				}
-		//			}
-		//		}
-		//	}
-		//
-		//	quit:
-		//	CALL("_UI_PROMPT_IS_PRESSED");
-		//	});
-		//
-		////Triple Crafting
-		//NHOOK("_INVENTORY_ADD_ITEM_WITH_GUID", exe_base + 0x10325CC, {
-		//	if (!IsScript(954940763)) goto quit;
-		//	
-		//	if (craft_triple) {
-		//		ctx->set_arg<int>(5, ctx->get_arg<int>(5) * 3);
-		//	}
-		//	
-		//	quit:
-		//	PRINT_INFO_SCRIPT("Added Item: ", ItemsHashToString(ctx->get_arg<Hash>(3)), " Amount: ", ctx->get_arg<int>(5), " ToSlot: ", SlotIdHashToString(ctx->get_arg<Hash>(4)));
-		//	CALL("_INVENTORY_ADD_ITEM_WITH_GUID");
-		//	});
-		//NHOOK("_INVENTORY_REMOVE_INVENTORY_ITEM_WITH_ITEMID", exe_base + 0x1032FA0, {
-		//	if (!IsScript(954940763)) goto quit;
-		//	
-		//	if (craft_triple) {
-		//		ctx->set_arg<int>(2, ctx->get_arg<int>(2) * 3);
-		//	}
-		//
-		//	quit:
-		//	PRINT_INFO_SCRIPT("Removed Item: ", ItemsHashToString(ctx->get_arg<Hash>(1)), " Amount: ", ctx->get_arg<int>(2));
-		//	CALL("_INVENTORY_REMOVE_INVENTORY_ITEM_WITH_ITEMID");
-		//	});
-		//NHOOK("_REMOVE_AMMO_FROM_PED_BY_TYPE", exe_base + 0x10CE4FC, {
-		//	if (!IsScript(954940763)) goto quit;
-		//
-		//	if (craft_triple) {
-		//		ctx->set_arg<int>(2, ctx->get_arg<int>(2) * 3);
-		//	}
-		//
-		//	quit:
-		//	PRINT_INFO_SCRIPT("Removed Ammo: ", AmmoHashToString(ctx->get_arg<Hash>(1)), " Amount: ", ctx->get_arg<int>(2));
-		//	CALL("_REMOVE_AMMO_FROM_PED_BY_TYPE");
-		//	});
-		//NHOOK("_ADD_AMMO_TO_PED_BY_TYPE", exe_base + 0x10CA944, {
-		//	if (!IsScript(954940763)) goto quit;
-		//
-		//	if (craft_triple) {
-		//		ctx->set_arg<int>(2, ctx->get_arg<int>(2) * 3);
-		//	}
-		//
-		//	quit:
-		//	PRINT_INFO_SCRIPT("Added Ammo: ", AmmoHashToString(ctx->get_arg<Hash>(1)), " Amount: ", ctx->get_arg<int>(2));
-		//	CALL("_ADD_AMMO_TO_PED_BY_TYPE");
-		//	});
-		
 		NHOOK("_ENABLE_HUD_CONTEXT_THIS_FRAME", 0xC9CAEAEEC1256E54, {
 			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
 			if (crafting_boost) {
 				if (ctx->get_arg<Hash>(0) == 0xE3FEFB3D) skipping_frame = MISC::GET_FRAME_COUNT();
 			}
-
-			quit:
+		quit:
 			CALL("_ENABLE_HUD_CONTEXT_THIS_FRAME");
 			});
+
 		NHOOK("_UI_PROMPT_SET_TEXT", 0x5DD02A8318420DD7, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (crafting_boost) {
-			PRINT_INFO_SCRIPT("Prompt:", ctx->get_arg<Prompt>(0), " Text:", ctx->get_arg<const char*>(1));
-			if (skipping_frame == MISC::GET_FRAME_COUNT());
-			else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_COOK_AGN") {
-				crafting_prompt.restore();
-				crafting_prompt.agn = true;
-				crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+			if (crafting_boost) {
+				if (prSetText != ctx->get_arg<Prompt>(0) || prSetTextString != std::string(ctx->get_arg<const char*>(1))) {
+					//LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT        : prompt: ", ctx->get_arg<Prompt>(0), ", text: ", ctx->get_arg<const char*>(1));
+					prSetText = ctx->get_arg<Prompt>(0);
+					prSetTextString = std::string(ctx->get_arg<const char*>(1));
+				} 
+				/*
+				if (skipping_frame == MISC::GET_FRAME_COUNT()) ;
+				elseif 
+				*/
+				if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_COOK") {
+					crafting_prompt.restore();
+					crafting_prompt.cook = true;
+					crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+				}
+				else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_MAKE") {
+					crafting_prompt.restore();
+					crafting_prompt.craft = true;
+					crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+				}
+				else if (std::string(ctx->get_arg<const char*>(1)) == "STOW_ITEM") {
+					crafting_prompt.restore();
+					crafting_prompt.stow = true;
+					crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+				}
+				else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_MAKE_AGN") {
+					crafting_prompt.restore();
+					crafting_prompt.craft_again = true;
+					crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+				}
+				else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_COOK_AGN") {
+					crafting_prompt.restore();
+					crafting_prompt.cook_again = true;
+					crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+				}
+				else if (std::string(ctx->get_arg<const char*>(1)) == "CRAFT_FASTER") {
+					crafting_prompt.restore();
+					crafting_prompt.craft_faster = true;
+					crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
+				}
 			}
-			else if (std::string(ctx->get_arg<const char*>(1)) == "STOW_ITEM") {
-				crafting_prompt.restore();
-				crafting_prompt.stow = true;
-				crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-			}
-			else if (std::string(ctx->get_arg<const char*>(1)) == "CRAFT_FASTER") {
-				crafting_prompt.restore();
-				crafting_prompt.craft = true;
-				crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-			}
-			else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_MAKE_AGN") {
-				crafting_prompt.restore();
-				crafting_prompt.agn = true;
-				crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-			}
-			else if (std::string(ctx->get_arg<const char*>(1)) == "CAMP_REC_MAKE") {
-				crafting_prompt.restore();
-				crafting_prompt.craft = true;
-				crafting_prompt.prompt = ctx->get_arg<Prompt>(0);
-			}
-		}
-
-
 		quit:
-		CALL("_UI_PROMPT_SET_TEXT");
-		});
+			CALL("_UI_PROMPT_SET_TEXT");
+			});
+
 		NHOOK("_UI_PROMPT_REGISTER_END", 0xF7AA2696A22AD8B9, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (crafting_boost) {
-			//PRINT_INFO_SCRIPT("Logging Prompt:", crafting_prompt.prompt, "   ", ctx->get_arg<Prompt>(0));
-			if (crafting_prompt.prompt != 0 && ctx->get_arg<Prompt>(0) == crafting_prompt.prompt) {
-				if (crafting_prompt.stow || crafting_prompt.agn || crafting_prompt.craft) {
-					HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(ctx->get_arg<Prompt>(0), 3800, 1000);
+			if (crafting_boost) {
+				//LOG_INFO_SCRIPT("_UI_PROMPT_REGISTER_END    : prompt: ", ctx->get_arg<Prompt>(0), ", crafting_prompt.prompt:", crafting_prompt.prompt);
+				if (crafting_prompt.prompt != 0 && ctx->get_arg<Prompt>(0) == crafting_prompt.prompt) {
+					if (crafting_prompt.craft_faster) {
+					//if (crafting_prompt.craft_faster || crafting_prompt.stow) {
+						//if (HUD::_UI_PROMPT_HAS_HOLD_MODE(ctx->get_arg<Prompt>(0)) || HUD::_UI_PROMPT_HAS_HOLD_AUTO_FILL_MODE(ctx->get_arg<Prompt>(0))) {
+							HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(ctx->get_arg<Prompt>(0), 3800, 1000);
+							LOG_INFO_SCRIPT("_UI_PROMPT_REGISTER_END    : prompt: ", ctx->get_arg<Prompt>(0), ", AUTO_FILL_MODE");
+						//}
+					}
 				}
 			}
-		}
-
 		quit:
-		CALL("_UI_PROMPT_REGISTER_END");
-		});
+			CALL("_UI_PROMPT_REGISTER_END");
+			});
+
 		NHOOK("_UI_PROMPT_IS_JUST_PRESSED", 0x2787CC611D3FACC5, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (crafting_boost) {
-			//PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-			if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == ctx->get_arg<Prompt>(0)) {
-				PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-				PRINT_INFO("", crafting_prompt.agn, " ", crafting_prompt.stow);
-				if (crafting_prompt.agn || crafting_prompt.stow || crafting_prompt.craft) {
-					if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(ctx->get_arg<Prompt>(0))) {
-						ctx->set_return_value<bool>(true);
-						return;
+			if (crafting_boost) {
+				if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == ctx->get_arg<Prompt>(0)) {
+					//if (prJustPressed != ctx->get_arg<Prompt>(0)) {
+					//	LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ",ctx->get_arg<Prompt>(0),", crafting_prompt.prompt:",crafting_prompt.prompt);
+					//	prJustPressed = ctx->get_arg<Prompt>(0);
+					//}
+					if (crafting_prompt.craft_faster ) {
+						if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(ctx->get_arg<Prompt>(0))) {
+							LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", ctx->get_arg<Prompt>(0), ", HAS_HOLD_MODE_COMPLETED");
+							ctx->set_return_value<bool>(true);
+							return;
+						}
 					}
 				}
 			}
-		}
-
 		quit:
-		CALL("_UI_PROMPT_IS_JUST_PRESSED");
-		});
+			CALL("_UI_PROMPT_IS_JUST_PRESSED");
+			});
+
 		NHOOK("_UI_PROMPT_IS_PRESSED", 0x21E60E230086697F, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (crafting_boost) {
-			//PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-			if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == ctx->get_arg<Prompt>(0)) {
-				PRINT_INFO_SCRIPT("crafting_prompt.prompt:", crafting_prompt.prompt, " ctx->get_arg<Prompt>(0):", ctx->get_arg<Prompt>(0));
-				PRINT_INFO("", crafting_prompt.agn, " ", crafting_prompt.stow);
-				if (crafting_prompt.agn || crafting_prompt.stow || crafting_prompt.craft) {
-					if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(ctx->get_arg<Prompt>(0))) {
-						ctx->set_return_value<bool>(true);
-						return;
+			if (crafting_boost) {
+				if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == ctx->get_arg<Prompt>(0)) {
+					//if (prPressed != ctx->get_arg<Prompt>(0)) {
+					//	LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", ctx->get_arg<Prompt>(0), ", crafting_prompt.prompt:", crafting_prompt.prompt);
+					//	prPressed = ctx->get_arg<Prompt>(0);
+					//}
+					if (crafting_prompt.craft_faster) {
+						if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(ctx->get_arg<Prompt>(0))) {
+							LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", ctx->get_arg<Prompt>(0), ", HAS_HOLD_MODE_COMPLETED");
+							ctx->set_return_value<bool>(true);
+							return;
+						}
 					}
 				}
 			}
-		}
-
-		quit:
-		CALL("_UI_PROMPT_IS_PRESSED");
-		});
+			quit:
+			CALL("_UI_PROMPT_IS_PRESSED");
+			});
 
 		//Triple Crafting
 		NHOOK("_INVENTORY_ADD_ITEM_WITH_GUID", 0xCB5D11F9508A928D, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (craft_triple) {
-			ctx->set_arg<int>(5, ctx->get_arg<int>(5) * 3);
-		}
+			if (craft_triple) {
+				ctx->set_arg<int>(5,ctx->get_arg<int>(5) * 3);
+			}
 
-		quit:
-		PRINT_INFO_SCRIPT("Added Item: ", ItemsHashToString(ctx->get_arg<Hash>(3)), " Amount: ", ctx->get_arg<int>(5), " ToSlot: ", SlotIdHashToString(ctx->get_arg<Hash>(4)));
-		CALL("_INVENTORY_ADD_ITEM_WITH_GUID");
-		});
+			quit:
+			CALL("_INVENTORY_ADD_ITEM_WITH_GUID");
+			});
+
 		NHOOK("_INVENTORY_REMOVE_INVENTORY_ITEM_WITH_ITEMID", 0xB4158C8C9A3B5DCE, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (craft_triple) {
-			ctx->set_arg<int>(2, ctx->get_arg<int>(2) * 3);
-		}
+			if (craft_triple) {
+				ctx->set_arg<int>(2,ctx->get_arg<int>(2) * 3);
+			}
+			quit:
+			CALL("_INVENTORY_REMOVE_INVENTORY_ITEM_WITH_ITEMID");
+			});
 
-		quit:
-		PRINT_INFO_SCRIPT("Removed Item: ", ItemsHashToString(ctx->get_arg<Hash>(1)), " Amount: ", ctx->get_arg<int>(2));
-		CALL("_INVENTORY_REMOVE_INVENTORY_ITEM_WITH_ITEMID");
-		});
 		NHOOK("_REMOVE_AMMO_FROM_PED_BY_TYPE", 0xB6CFEC32E3742779, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (craft_triple) {
-			ctx->set_arg<int>(2, ctx->get_arg<int>(2) * 3);
-		}
+			if (craft_triple) {
+				ctx->set_arg<int>(2,ctx->get_arg<int>(2) * 3);
+			}
+			quit:
+			CALL("_REMOVE_AMMO_FROM_PED_BY_TYPE");
+			});
 
-		quit:
-		PRINT_INFO_SCRIPT("Removed Ammo: ", AmmoHashToString(ctx->get_arg<Hash>(1)), " Amount: ", ctx->get_arg<int>(2));
-		CALL("_REMOVE_AMMO_FROM_PED_BY_TYPE");
-		});
 		NHOOK("_ADD_AMMO_TO_PED_BY_TYPE", 0x106A811C6D3035F3, {
-		if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
+			if (!IsScript(954940763) && !IsScript(2790161247)) goto quit;
 
-		if (craft_triple) {
-			ctx->set_arg<int>(2, ctx->get_arg<int>(2) * 3);
-		}
-
-		quit:
-		PRINT_INFO_SCRIPT("Added Ammo: ", AmmoHashToString(ctx->get_arg<Hash>(1)), " Amount: ", ctx->get_arg<int>(2));
-		CALL("_ADD_AMMO_TO_PED_BY_TYPE");
-		});
+			if (craft_triple) {
+				ctx->set_arg<int>(2,ctx->get_arg<int>(2) * 3);
+			}
+			quit:
+			CALL("_ADD_AMMO_TO_PED_BY_TYPE");
+			});
 	}
 	LOG_INFO("Hooks initialized.");
 
 	bInitialized = true;
 }
 
-
 void NativeMain()
 {
 	return;
 }
-
 
 #pragma warning(disable:28159)
 void WaitAndDraw(unsigned ms)
@@ -407,7 +293,7 @@ void ScriptMain()
 	scanner sc = scanner(nullptr);
 	m_CurrentScriptThread = sc.scan("48 89 2D ? ? ? ? 48 89 2D ? ? ? ? 48 8B 04 F9").Add(3).Rip().As<rage::scrThread**>();
 	GetNativeHandler = sc.scan("E8 ? ? ? ? 42 8B 9C FE").Add(1).Rip().As<_getnativehandler>();
-	
+
 	if (!g_Menu) g_Menu = std::make_unique<CNativeMenu>();
 	if (!g_EventHandler) g_EventHandler = std::make_unique<CEventHandler>();
 	if (!g_HookHandler) g_HookHandler = std::make_unique<CHookHandler>();
@@ -419,7 +305,7 @@ void ScriptMain()
 	g_Menu->GoToSubmenu(Submenu_EntryMenu); // We only need to do this manually ONCE. It's automatic. See comment inside function.
 
 	if (!UIUtil::GetScreenDimensions()) {
-		PRINT_WARN("Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
+		LOG_WARN("Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
 	}
 
 	while (true)
