@@ -113,6 +113,7 @@
     </ClInclude>
     <ClInclude Include="hookhandler.hpp" />
     <ClInclude Include="scanner.hpp" />
+    <ClInclude Include="log.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="include">

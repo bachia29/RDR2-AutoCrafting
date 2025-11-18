@@ -39,6 +39,7 @@
     <ClInclude Include="eventhandler.hpp" />
     <ClInclude Include="globals.h" />
     <ClInclude Include="hookhandler.hpp" />
+    <ClInclude Include="log.h" />
     <ClInclude Include="scanner.hpp" />
     <ClInclude Include="UI\Drawing.h" />
     <ClInclude Include="common.hpp" />
@@ -81,7 +82,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LinkIncremental>false</LinkIncremental>
     <TargetExt>.asi</TargetExt>
-    <OutDir>C:\Program Files (x86)\Steam\steamapps\common\Red Dead Redemption 2\</OutDir>
+    <OutDir>G:\Jeux\Rockstar Games\Red Dead Redemption 2\</OutDir>
     <IntDir>tmp\$(Configuration)\</IntDir>
     <TargetName>AutoCraft</TargetName>
   </PropertyGroup>
@@ -100,7 +101,7 @@
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
-      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <GenerateDebugInformation>false</GenerateDebugInformation>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <AdditionalOptions>..\..\lib\ScriptHookRDR2.lib %(AdditionalOptions)</AdditionalOptions>

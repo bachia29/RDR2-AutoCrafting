@@ -17,6 +17,7 @@
 #include "rage.hpp"
 
 #include "scanner.hpp"
+#include "log.h"
 
 /*
 #########################################################################
@@ -79,6 +80,7 @@ void InitializeMenu()
 	});
 
 	PRINT_INFO("Adding Hooks...");
+	LOG_INFO("Adding Hooks...");
 	{
 
 		//Auto Crafting
@@ -364,6 +366,7 @@ void InitializeMenu()
 		CALL("_ADD_AMMO_TO_PED_BY_TYPE");
 		});
 	}
+	LOG_INFO("Hooks initialized.");
 
 	bInitialized = true;
 }
@@ -395,6 +398,10 @@ void ScriptMain()
 {
 #if ALLOCATE_CONSOLE
 	AllocateConsole("Debug");
+#endif
+
+#if ENABLE_LOGGING
+	logFile.open("AutoCraft.log");
 #endif
 
 	scanner sc = scanner(nullptr);
