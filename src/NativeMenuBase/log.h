@@ -13,7 +13,7 @@ std::ofstream logFile;
 #define LOG_INFO(...) LOG("[INFO]: " __VA_ARGS__)
 #define LOG_ERROR(...) LOG("[ERROR]: ", __VA_ARGS__)
 #define LOG_WARN(...) LOG("[WARNING]: ", __VA_ARGS__)
-#define LOG_INFO_SCRIPT(...) LOG("[From ", ScriptHashToString(SCRIPTS::GET_HASH_OF_THIS_SCRIPT_NAME()).c_str(), "][INFO]: ", __VA_ARGS__);
+#define LOG_INFO_SCRIPT(...) LOG("[INFO]: ", __VA_ARGS__);
 
 // Borrowed from https://stackoverflow.com/a/29326744
 template <typename T>
