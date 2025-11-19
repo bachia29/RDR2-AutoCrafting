@@ -151,17 +151,16 @@ bool hookPromptSetText(rage::scrNativeCallContext* ctx) {
 	if (crafting_boost) {
 		Prompt prompt = ctx->get_arg<Prompt>(0);
 		std::string promptText = std::string(ctx->get_arg<const char*>(1));
-		// if (prSetText != prompt || prSetTextString != promptText) {
-		// LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT        : frame: ", MISC::GET_FRAME_COUNT(), ", skip_frame: ", skipping_frame);
-		// prSetText = prompt;
-		// prSetTextString = promptText;
-		//}
 
-		if (skipping_frame == MISC::GET_FRAME_COUNT()) {
-			LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT   SKIP : prompt: ", prompt, ", text: ", promptText);
-		} else if (promptText == "CAMP_REC_COOK" || promptText == "CAMP_REC_COOK_AGN" || promptText == "CAMP_REC_MAKE" || promptText == "CAMP_REC_MAKE_AGN" || promptText == "STOW_ITEM" || promptText == "CRAFT_FASTER") {
+		// if (skipping_frame == MISC::GET_FRAME_COUNT()) {
+		//	LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT   SKIP : prompt: ", prompt, ", text: ", promptText);
+		// }else
+		if (promptText == "CAMP_REC_COOK" || promptText == "CAMP_REC_COOK_AGN" || promptText == "CAMP_REC_MAKE" || promptText == "CAMP_REC_MAKE_AGN" || promptText == "STOW_ITEM" || promptText == "CRAFT_FASTER") {
 			promptsAdd(prompt, promptText);
-			LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT        : prompt: ", prompt, ", text: ", promptText);
+			if (oldPrompt != prompt) {
+				oldPrompt = prompt;
+				LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT        : prompt: ", prompt, ", text: ", promptText);
+			}
 		}
 		// Init map
 		else if (promptText == "CAMP_FT_PROMPT") {
@@ -176,16 +175,22 @@ bool hookPromptRegisterEnd(rage::scrNativeCallContext* ctx) {
 		Prompt prompt = ctx->get_arg<Prompt>(0);
 		std::string promptText = gPrompts[prompt];
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
-			if (crafting_prompt.craft_faster || crafting_prompt.cook || crafting_prompt.cook_again || crafting_prompt.craft || crafting_prompt.craft_again || crafting_prompt.stow) {
+			// if (crafting_prompt.craft_faster || crafting_prompt.cook || crafting_prompt.cook_again || crafting_prompt.craft || crafting_prompt.craft_again || crafting_prompt.stow) {
+			if (crafting_prompt.craft_faster) {
 				// if (HUD::_UI_PROMPT_HAS_HOLD_MODE(prompt) || HUD::_UI_PROMPT_HAS_HOLD_AUTO_FILL_MODE(prompt))
-				// HUD::_UI_PROMPT_SET_STANDARD_MODE(crafting_prompt.prompt, false);
-				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 3800, 1000);
+				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 10000, 1000);
+				LOG_INFO_SCRIPT("_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
+			} else if (crafting_prompt.cook_again || crafting_prompt.craft_again || crafting_prompt.stow) {
+				// if (HUD::_UI_PROMPT_HAS_HOLD_MODE(prompt) || HUD::_UI_PROMPT_HAS_HOLD_AUTO_FILL_MODE(prompt))
+				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 5000, 1000);
 				LOG_INFO_SCRIPT("_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 			}
 			// Disable ammo autocraft
 			// else if (crafting_prompt.craft) {
 			//	LOG_INFO_SCRIPT("_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 			//}
+			// TODO: test HUD::_UI_PROMPT_HAS_HOLD_MODE
+			// TODO: test HUD::_UI_PROMPT_SET_STANDARD_MODE
 		}
 	}
 	return true;
@@ -196,15 +201,21 @@ bool hookPromptIsJustPressed(rage::scrNativeCallContext* ctx) {
 		Prompt prompt = ctx->get_arg<Prompt>(0);
 		std::string promptText = gPrompts[prompt];
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
-			if (crafting_prompt.craft_faster || crafting_prompt.cook || crafting_prompt.cook_again || crafting_prompt.craft || crafting_prompt.craft_again || crafting_prompt.stow) {
+			if (crafting_prompt.craft_faster) {
 				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
-					LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt:", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
 					ctx->set_return_value<bool>(true);
 					return false;
-				} else if (oldPrompt != prompt) {
-					oldPrompt = prompt;
-					LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt:", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 				}
+			} else if (crafting_prompt.cook_again || crafting_prompt.craft_again || crafting_prompt.stow) {
+				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
+					LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					ctx->set_return_value<bool>(true);
+					return false;
+				} /* else if (oldPrompt != prompt) {
+					 oldPrompt = prompt;
+					 LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
+				 }*/
 			}
 		}
 	}
@@ -216,13 +227,13 @@ bool hookPromptIsPressed(rage::scrNativeCallContext* ctx) {
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
 			if (crafting_prompt.craft_faster || crafting_prompt.cook || crafting_prompt.cook_again || crafting_prompt.craft || crafting_prompt.craft_again || crafting_prompt.stow) {
 				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
-					LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt:", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
 					ctx->set_return_value<bool>(true);
 					return false;
-				} else if (oldPrompt != prompt) {
-					oldPrompt = prompt;
-					LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt:", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
-				}
+				} /* else if (oldPrompt != prompt) {
+					 oldPrompt = prompt;
+					 LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
+				 }*/
 			}
 		}
 	}
