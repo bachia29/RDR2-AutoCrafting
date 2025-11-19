@@ -33,6 +33,7 @@
       <Filter>rage</Filter>
     </ClCompile>
     <ClCompile Include="scanner.cpp" />
+    <ClCompile Include="Logger.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\inc\enums.h">
@@ -114,6 +115,7 @@
     <ClInclude Include="hookhandler.hpp" />
     <ClInclude Include="scanner.hpp" />
     <ClInclude Include="log.h" />
+    <ClInclude Include="Logger.h" />
   </ItemGroup>
   <ItemGroup>
     <Filter Include="include">

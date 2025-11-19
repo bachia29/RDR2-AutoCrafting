@@ -4,7 +4,7 @@
 
 // Allocate a console be used for debugging purposes
 // BE SURE TO SET THIS TO 0 FOR RELEASE BUILDS
-#define ENABLE_LOGGING 1
+#define ENABLE_LOGGING 0
 
 #if ENABLE_LOGGING
 std::ofstream logFile;

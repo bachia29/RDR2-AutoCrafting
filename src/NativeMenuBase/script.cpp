@@ -17,7 +17,8 @@
 #include "rage.hpp"
 
 #include "scanner.hpp"
-#include "log.h"
+#include "Logger.h"
+
 #include <map>
 
 /*
@@ -50,12 +51,6 @@ bool bInitialized = false;
 bool crafting_boost = true;
 bool craft_triple = false;
 
-Prompt prSetText = 0;
-std::string prSetTextString;
-Prompt oldPrompt = 0;
-
-std::map<Prompt, std::string> gPrompts;
-
 struct craftprompt {
 	bool craft_faster, craft_again, cook, cook_again, stow, craft;
 	Prompt prompt;
@@ -71,17 +66,16 @@ struct craftprompt {
 	}
 
 	void reset() {
-		craft_faster = false;
-		craft_again = false;
-		cook = false;
-		cook_again = false;
-		stow = false;
-		craft = false;
+		restore();
 		prompt = 0;
 		text.clear();
 	}
 } crafting_prompt;
 std::uint64_t skipping_frame;
+
+Prompt oldPrompt = 0;
+std::map<Prompt, std::string> gPrompts;
+Logger logger("AutoCraft.log");
 
 void updateCurrentPrompt() {
 	std::string promptText = gPrompts[crafting_prompt.prompt];
@@ -91,13 +85,6 @@ void updateCurrentPrompt() {
 		crafting_prompt.reset();
 		return;
 	}
-	/*if (promptText == "CAMP_REC_COOK") {
-		crafting_prompt.restore();
-		crafting_prompt.cook = true;
-	} else if (promptText == "CAMP_REC_MAKE") {
-		crafting_prompt.restore();
-		crafting_prompt.craft = true;
-	} else */
 	if (promptText == "STOW_ITEM") {
 		crafting_prompt.restore();
 		crafting_prompt.stow = true;
@@ -114,17 +101,13 @@ void updateCurrentPrompt() {
 }
 
 void promptsAdd(Prompt prompt, std::string promptText) {
-	if (promptText.empty()) {
-		LOG("EMPTY PROMPT");
-		return;
-	}
+	if (promptText.empty()) return;
+
 	crafting_prompt.prompt = prompt;
 	crafting_prompt.text = promptText;
 
 	if (gPrompts.contains(prompt) && promptText != gPrompts[prompt]) {
-		LOG("OLD PROMPT: ", prompt, ", text: ", gPrompts[prompt]);
 		gPrompts[prompt] = promptText;
-		LOG("NEW PROMPT: ", prompt, ", text: ", gPrompts[prompt]);
 	} else {
 		gPrompts[prompt] = promptText;
 	}
@@ -157,7 +140,7 @@ bool hookPromptSetText(rage::scrNativeCallContext* ctx) {
 			promptsAdd(prompt, promptText);
 			if (oldPrompt != prompt) {
 				oldPrompt = prompt;
-				LOG_INFO_SCRIPT("_UI_PROMPT_SET_TEXT        : prompt: ", prompt, ", text: ", promptText);
+				logger.log(Logger::INFO, "_UI_PROMPT_SET_TEXT        : prompt: ", prompt, ", text: ", promptText);
 			}
 		}
 		// Init map
@@ -180,7 +163,7 @@ bool hookPromptRegisterEnd(rage::scrNativeCallContext* ctx) {
 			} else if (crafting_prompt.stow) {
 				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 5000, 1500);
 			}
-			LOG_INFO_SCRIPT("_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
+			logger.log(Logger::INFO, "_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 		}
 	}
 	return true;
@@ -193,7 +176,7 @@ bool hookPromptIsJustPressed(rage::scrNativeCallContext* ctx) {
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
 			if (crafting_prompt.craft_faster || crafting_prompt.cook_again || crafting_prompt.craft_again || crafting_prompt.stow) {
 				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
-					LOG_INFO_SCRIPT("_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					logger.log(Logger::INFO, "_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
 					ctx->set_return_value<bool>(true);
 					return false;
 				}
@@ -210,7 +193,7 @@ bool hookPromptIsPressed(rage::scrNativeCallContext* ctx) {
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
 			if (crafting_prompt.craft_faster || crafting_prompt.cook_again || crafting_prompt.craft_again || crafting_prompt.stow) {
 				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
-					LOG_INFO_SCRIPT("_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					logger.log(Logger::INFO, "_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
 					ctx->set_return_value<bool>(true);
 					return false;
 				}
@@ -226,7 +209,7 @@ void InitializeMenu() {
 		sub->AddBoolOption("3x Craft", "", &craft_triple);
 	});
 
-	LOG_INFO("Adding Hooks...");
+	logger.log(Logger::INFO, "Adding Hooks...");
 	{
 		NHOOK("_ENABLE_HUD_CONTEXT_THIS_FRAME", 0xC9CAEAEEC1256E54, {
 			if (IsScript(954940763) || IsScript(2790161247))
@@ -300,7 +283,7 @@ void InitializeMenu() {
 			CALL("_ADD_AMMO_TO_PED_BY_TYPE");
 		});
 	}
-	LOG_INFO("Hooks initialized.");
+	logger.log(Logger::INFO, "Hooks initialized.");
 
 	bInitialized = true;
 }
@@ -328,10 +311,6 @@ void ScriptMain() {
 	AllocateConsole("Debug");
 #endif
 
-#if ENABLE_LOGGING
-	logFile.open("AutoCraft.log");
-#endif
-
 	scanner sc = scanner(nullptr);
 	m_CurrentScriptThread = sc.scan("48 89 2D ? ? ? ? 48 89 2D ? ? ? ? 48 8B 04 F9").Add(3).Rip().As<rage::scrThread**>();
 	GetNativeHandler = sc.scan("E8 ? ? ? ? 42 8B 9C FE").Add(1).Rip().As<_getnativehandler>();
@@ -347,7 +326,7 @@ void ScriptMain() {
 	g_Menu->GoToSubmenu(Submenu_EntryMenu);	 // We only need to do this manually ONCE. It's automatic. See comment inside function.
 
 	if (!UIUtil::GetScreenDimensions()) {
-		LOG_WARN("Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
+		logger.log(Logger::WARN, "Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
 	}
 
 	while (true) {
@@ -359,3 +338,9 @@ void ScriptMain() {
 		WAIT(0);
 	}
 }
+
+//TODO: cleanup
+//TODO: reduce bool count int prompt struct
+//TODO: remove some macro
+//TODO: reduce exe size
+//TODO: remove menu/windows and other stuff
