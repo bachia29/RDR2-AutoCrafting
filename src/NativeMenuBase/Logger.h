@@ -9,57 +9,80 @@
 // #include "log.h"
 
 class Logger {
-   private:
+public:
+	enum Level {
+		L_TRACE,
+		L_DEBUG,
+		L_INFO,
+		L_WARNING,
+		L_ERROR
+	};
+
+private:
+	Level logLevel = L_INFO;
 	std::ofstream logFile;
-	std::string currentTimestamp() {
+	static std::string currentTimestamp() {
 		auto now = std::time(nullptr);
+#pragma warning(disable : 4996)
 		auto tm = *std::localtime(&now);
+#pragma warning(default : 4996)
 		std::ostringstream oss;
 		oss << std::put_time(&tm, "%H:%M:%S");
 		return oss.str();
 	}
 
-   public:
-	enum Level {
-		DEBUG,
-		INFO,
-		WARN,
-		ERR
-	};
+	static std::string putPrefix() {
+		return "[" + currentTimestamp() + "] ";
+	}
 
-	Logger(const std::string& filename) {
+public:
+	Logger(const std::string& filename, Level level) {
+		logLevel = level;
 		logFile.open(filename);
 		if (!logFile.is_open()) {
 			// throw std::runtime_error("Could not open log file: " + filename);
+		} else {
+			logFile << putPrefix() << "LOG STARTED" << std::endl;
 		}
 	}
 
 	~Logger() {
 		if (logFile.is_open()) {
+			logFile << putPrefix() << "LOG DESTRUCT" << std::endl;
 			logFile.close();
 		}
 	}
 	template <typename... T>
 	void log(Level level, T&&... message) {
+		if (level < logLevel) return;
 		if (!logFile.is_open()) return;
 
 		std::string levelStr;
 		switch (level) {
-			case DEBUG:
+			case L_TRACE:
+				levelStr = "TRACE";
+				break;
+			case L_DEBUG:
 				levelStr = "DEBUG";
-			case INFO:
+				break;
+			case L_INFO:
 				levelStr = "INFO";
 				break;
-			case WARN:
+			case L_WARNING:
 				levelStr = "WARNING";
 				break;
-			case ERR:
+			case L_ERROR:
 				levelStr = "ERROR";
 				break;
 		}
 
-		logFile << "[" << currentTimestamp() << "] "
-				<< std::setw(7) << std::left << levelStr << " : ";
+		// From https://stackoverflow.com/a/29326744
+		logFile << putPrefix() << std::setw(7) << std::left << levelStr << " : ";
+		(logFile << ... << message) << std::endl;
+	}
+
+	template <typename... T>
+	void print(T&&... message) {
 		(logFile << ... << message) << std::endl;
 	}
 };

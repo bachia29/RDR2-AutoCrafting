@@ -51,6 +51,7 @@ bool bInitialized = false;
 bool crafting_boost = true;
 bool craft_triple = false;
 
+// Keep track of the current prompt on the page that must be set to autofill
 struct craftprompt {
 	bool craft_faster, craft_again, cook, cook_again, stow, craft;
 	Prompt prompt;
@@ -59,59 +60,65 @@ struct craftprompt {
 	void restore() {
 		craft_faster = false;
 		craft_again = false;
-		cook = false;
 		cook_again = false;
 		stow = false;
-		craft = false;
-	}
-
-	void reset() {
-		restore();
 		prompt = 0;
 		text.clear();
 	}
 } crafting_prompt;
 std::uint64_t skipping_frame;
 
-Prompt oldPrompt = 0;
-std::map<Prompt, std::string> gPrompts;
-Logger logger("AutoCraft.log");
+// Associate prompt text to prompt id for debug purposes
+std::map<Prompt, std::string> gPromptsM;
+// The vector keeps the prompts in the order they are added in
+std::vector<Prompt> gPromptsV;
+const int gPromptsMaxSize = 10;
 
-void updateCurrentPrompt() {
-	std::string promptText = gPrompts[crafting_prompt.prompt];
-	crafting_prompt.text = promptText;
+Logger logger("AutoCraft.log", Logger::L_DEBUG);
 
-	if (promptText.empty()) {
-		crafting_prompt.reset();
-		return;
-	}
-	if (promptText == "STOW_ITEM") {
-		crafting_prompt.restore();
+void updateCurrentPrompt(Prompt prompt, std::string text) {
+	// Updating prompt id and text
+	crafting_prompt.restore();
+	crafting_prompt.prompt = prompt;
+	crafting_prompt.text = text;
+
+	// Updating prompt type
+	if (text == "STOW_ITEM") {
 		crafting_prompt.stow = true;
-	} else if (promptText == "CAMP_REC_MAKE_AGN") {
-		crafting_prompt.restore();
+	} else if (text == "CAMP_REC_MAKE_AGN") {
 		crafting_prompt.craft_again = true;
-	} else if (promptText == "CAMP_REC_COOK_AGN") {
-		crafting_prompt.restore();
+	} else if (text == "CAMP_REC_COOK_AGN") {
 		crafting_prompt.cook_again = true;
-	} else if (promptText == "CRAFT_FASTER") {
-		crafting_prompt.restore();
+	} else if (text == "CRAFT_FASTER") {
 		crafting_prompt.craft_faster = true;
 	}
 }
 
+void promptsPrint() {
+	for (Prompt p : gPromptsV)
+		logger.print(p, " ", gPromptsM[p]);
+	logger.print("");
+}
+
 void promptsAdd(Prompt prompt, std::string promptText) {
-	if (promptText.empty()) return;
-
-	crafting_prompt.prompt = prompt;
-	crafting_prompt.text = promptText;
-
-	if (gPrompts.contains(prompt) && promptText != gPrompts[prompt]) {
-		gPrompts[prompt] = promptText;
+	if (gPromptsM.contains(prompt)) {
+		if (promptText != gPromptsM[prompt])
+			// Replace existing prompt with new text
+			gPromptsM[prompt] = promptText;
 	} else {
-		gPrompts[prompt] = promptText;
+		// Map not full so add new prompt
+		if (gPromptsM.size() < gPromptsMaxSize) {
+			gPromptsV.push_back(prompt);
+			gPromptsM[prompt] = promptText;
+		} else {
+			// Map full : remove first prompt from map and vector then add new prompt
+			Prompt p = gPromptsV.front();
+			gPromptsV.erase(gPromptsV.begin());
+			gPromptsM.erase(p);
+			gPromptsV.push_back(prompt);
+			gPromptsM[prompt] = promptText;
+		}
 	}
-	updateCurrentPrompt();
 }
 
 rage::scrThread** m_CurrentScriptThread;
@@ -124,9 +131,8 @@ bool IsScript(Hash hash) {
 
 bool hookPromptEnableHudContextFrame(rage::scrNativeCallContext* ctx) {
 	if (crafting_boost) {
-		if (ctx->get_arg<Hash>(0) == 0xE3FEFB3D) {
+		if (ctx->get_arg<Hash>(0) == 0xE3FEFB3D)
 			skipping_frame = MISC::GET_FRAME_COUNT();
-		}
 	}
 	return true;
 }
@@ -136,17 +142,12 @@ bool hookPromptSetText(rage::scrNativeCallContext* ctx) {
 		Prompt prompt = ctx->get_arg<Prompt>(0);
 		std::string promptText = std::string(ctx->get_arg<const char*>(1));
 
-		if (promptText == "CAMP_REC_COOK" || promptText == "CAMP_REC_COOK_AGN" || promptText == "CAMP_REC_MAKE" || promptText == "CAMP_REC_MAKE_AGN" || promptText == "STOW_ITEM" || promptText == "CRAFT_FASTER") {
-			promptsAdd(prompt, promptText);
-			if (oldPrompt != prompt) {
-				oldPrompt = prompt;
-				logger.log(Logger::INFO, "_UI_PROMPT_SET_TEXT        : prompt: ", prompt, ", text: ", promptText);
-			}
+		// Prompts eligible for SET_HOLD_AUTO_FILL_MODE
+		if (promptText == "CAMP_REC_COOK_AGN" || promptText == "CAMP_REC_MAKE_AGN" || promptText == "STOW_ITEM" || promptText == "CRAFT_FASTER") {
+			updateCurrentPrompt(prompt, promptText);
+			logger.log(Logger::L_DEBUG, "_UI_PROMPT_SET_TEXT        : prompt: ", prompt, ", text: ", promptText);
 		}
-		// Init map
-		else if (promptText == "CAMP_FT_PROMPT") {
-			gPrompts.clear();
-		}
+		promptsAdd(prompt, promptText);
 	}
 	return true;
 }
@@ -154,16 +155,16 @@ bool hookPromptSetText(rage::scrNativeCallContext* ctx) {
 bool hookPromptRegisterEnd(rage::scrNativeCallContext* ctx) {
 	if (crafting_boost) {
 		Prompt prompt = ctx->get_arg<Prompt>(0);
-		std::string promptText = gPrompts[prompt];
+		std::string promptText = gPromptsM[prompt];
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
-			// CRAFT_FASTER, CAMP_REC_COOK_AGN and CAMP_REC_MAKE_AGN share the same prompt id
+			// CRAFT_FASTER, CAMP_REC_COOK_AGN and CAMP_REC_MAKE_AGN share the same prompt id, they cannot have different timings
 			if (crafting_prompt.craft_faster || crafting_prompt.cook_again || crafting_prompt.craft_again) {
 				// time values under 4000-5000 may induce animation issue or quickly disappearing prompts
-				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 5000, 1500);
+				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 6000, 1500);
 			} else if (crafting_prompt.stow) {
-				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 5000, 1500);
+				HUD::_UI_PROMPT_SET_HOLD_AUTO_FILL_MODE(prompt, 4000, 1500);
 			}
-			logger.log(Logger::INFO, "_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
+			logger.log(Logger::L_DEBUG, "_UI_PROMPT_REGISTER_END    : prompt: ", prompt, ", text: ", promptText, ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 		}
 	}
 	return true;
@@ -172,11 +173,11 @@ bool hookPromptRegisterEnd(rage::scrNativeCallContext* ctx) {
 bool hookPromptIsJustPressed(rage::scrNativeCallContext* ctx) {
 	if (crafting_boost) {
 		Prompt prompt = ctx->get_arg<Prompt>(0);
-		std::string promptText = gPrompts[prompt];
+		std::string promptText = gPromptsM[prompt];
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
 			if (crafting_prompt.craft_faster || crafting_prompt.cook_again || crafting_prompt.craft_again || crafting_prompt.stow) {
 				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
-					logger.log(Logger::INFO, "_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					logger.log(Logger::L_DEBUG, "_UI_PROMPT_IS_JUST_PRESSED : prompt: ", prompt, ", text: ", gPromptsM[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 					ctx->set_return_value<bool>(true);
 					return false;
 				}
@@ -193,7 +194,7 @@ bool hookPromptIsPressed(rage::scrNativeCallContext* ctx) {
 		if (crafting_prompt.prompt != 0 && crafting_prompt.prompt == prompt) {
 			if (crafting_prompt.craft_faster || crafting_prompt.cook_again || crafting_prompt.craft_again || crafting_prompt.stow) {
 				if (HUD::_UI_PROMPT_HAS_HOLD_MODE_COMPLETED(prompt)) {
-					logger.log(Logger::INFO, "_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPrompts[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text, ", HAS_HOLD_MODE_COMPLETED");
+					logger.log(Logger::L_DEBUG, "_UI_PROMPT_IS_PRESSED      : prompt: ", prompt, ", text: ", gPromptsM[crafting_prompt.prompt], ", crafting_prompt: ", crafting_prompt.prompt, ", text: ", crafting_prompt.text);
 					ctx->set_return_value<bool>(true);
 					return false;
 				}
@@ -209,8 +210,9 @@ void InitializeMenu() {
 		sub->AddBoolOption("3x Craft", "", &craft_triple);
 	});
 
-	logger.log(Logger::INFO, "Adding Hooks...");
+	logger.log(Logger::L_INFO, "Adding Hooks...");
 	{
+#pragma warning(disable : 4101)
 		NHOOK("_ENABLE_HUD_CONTEXT_THIS_FRAME", 0xC9CAEAEEC1256E54, {
 			if (IsScript(954940763) || IsScript(2790161247))
 				if (!hookPromptEnableHudContextFrame(ctx)) return;
@@ -231,7 +233,7 @@ void InitializeMenu() {
 
 		NHOOK("_UI_PROMPT_IS_JUST_PRESSED", 0x2787CC611D3FACC5, {
 			if (IsScript(954940763) || IsScript(2790161247))
-				if (hookPromptIsJustPressed(ctx) == false) return;
+				if (!hookPromptIsJustPressed(ctx)) return;
 			CALL("_UI_PROMPT_IS_JUST_PRESSED");
 		});
 
@@ -282,8 +284,9 @@ void InitializeMenu() {
 		quit:
 			CALL("_ADD_AMMO_TO_PED_BY_TYPE");
 		});
+#pragma warning(default : 4101)
 	}
-	logger.log(Logger::INFO, "Hooks initialized.");
+	logger.log(Logger::L_INFO, "Hooks initialized.");
 
 	bInitialized = true;
 }
@@ -326,7 +329,7 @@ void ScriptMain() {
 	g_Menu->GoToSubmenu(Submenu_EntryMenu);	 // We only need to do this manually ONCE. It's automatic. See comment inside function.
 
 	if (!UIUtil::GetScreenDimensions()) {
-		logger.log(Logger::WARN, "Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
+		logger.log(Logger::L_WARNING, "Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
 	}
 
 	while (true) {
@@ -339,8 +342,9 @@ void ScriptMain() {
 	}
 }
 
-//TODO: cleanup
-//TODO: reduce bool count int prompt struct
-//TODO: remove some macro
-//TODO: reduce exe size
-//TODO: remove menu/windows and other stuff
+// TODO: use objects
+// TODO: reduce boolean count in craftprompt struct
+// TODO: remove some macro
+// TODO: reduce exe size
+// TODO: remove menu/windows and other stuff
+// TODO: .ini file
