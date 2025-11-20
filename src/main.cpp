@@ -1,9 +1,9 @@
-#include "..\..\inc\main.h"
+#include "..\inc\main.h"
 #include "script.h"
 #include "keyboard.h"
 #include <iostream>
 
-#include "../../inc/MinHook.h"
+#include "../inc/MinHook.h"
 
 BOOL APIENTRY DllMain(HMODULE hInstance, DWORD reason, LPVOID lpReserved)
 {

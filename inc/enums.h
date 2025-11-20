@@ -1,5 +1,5 @@
 #pragma once
-#include "../src/NativeMenuBase/common.hpp"
+#include "../src/common.hpp"
 
 enum class Font : int
 {

@@ -6,7 +6,7 @@
 #include "hookhandler.hpp"
 #include "console.h"
 
-#include "..\..\inc\MinHook.h"
+#include "..\inc\MinHook.h"
 
 #include "rage.hpp"
 
