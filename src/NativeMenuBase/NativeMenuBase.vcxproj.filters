@@ -3,17 +3,8 @@
   <ItemGroup>
     <ClCompile Include="main.cpp" />
     <ClCompile Include="keyboard.cpp" />
-    <ClCompile Include="UI\Menu.cpp">
-      <Filter>UI</Filter>
-    </ClCompile>
     <ClCompile Include="common.cpp" />
-    <ClCompile Include="UI\Drawing.cpp">
-      <Filter>UI</Filter>
-    </ClCompile>
     <ClCompile Include="script.cpp" />
-    <ClCompile Include="UI\UIUtil.cpp">
-      <Filter>UI\Other</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\lib\MinHook\src\buffer.c">
       <Filter>lib\MinHook</Filter>
     </ClCompile>
@@ -49,42 +40,9 @@
       <Filter>include</Filter>
     </ClInclude>
     <ClInclude Include="keyboard.h" />
-    <ClInclude Include="UI\Menu.hpp">
-      <Filter>UI</Filter>
-    </ClInclude>
     <ClInclude Include="common.hpp" />
-    <ClInclude Include="UI\Drawing.h">
-      <Filter>UI</Filter>
-    </ClInclude>
     <ClInclude Include="script.h" />
-    <ClInclude Include="UI\UIUtil.h">
-      <Filter>UI\Other</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\SubmenuIDs.h">
-      <Filter>UI\Other</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\Submenu.hpp">
-      <Filter>UI</Filter>
-    </ClInclude>
     <ClInclude Include="console.h" />
-    <ClInclude Include="UI\Options\BoolOption.h">
-      <Filter>UI\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\Options\EmptyOption.h">
-      <Filter>UI\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\Options\Option.h">
-      <Filter>UI\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\Options\RegularOption.h">
-      <Filter>UI\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\Options\SubmenuOption.h">
-      <Filter>UI\Options</Filter>
-    </ClInclude>
-    <ClInclude Include="UI\Options\VectorOption.h">
-      <Filter>UI\Options</Filter>
-    </ClInclude>
     <ClInclude Include="eventhandler.hpp" />
     <ClInclude Include="globals.h" />
     <ClInclude Include="util.hpp" />
@@ -114,7 +72,6 @@
     </ClInclude>
     <ClInclude Include="hookhandler.hpp" />
     <ClInclude Include="scanner.hpp" />
-    <ClInclude Include="log.h" />
     <ClInclude Include="Logger.h" />
   </ItemGroup>
   <ItemGroup>

@@ -2,14 +2,8 @@
 
 #include "script.h"
 #include "common.hpp"
-#include "UI/Menu.hpp"
-#include "UI/UIUtil.h"
-#include "Submenus/Examples.hpp"
 
-#include "eventhandler.hpp"
 #include "hookhandler.hpp"
-#include "util.hpp"
-#include "globals.h"
 #include "console.h"
 
 #include "..\..\inc\MinHook.h"
@@ -204,12 +198,7 @@ bool hookPromptIsPressed(rage::scrNativeCallContext* ctx) {
 	return true;
 }
 
-void InitializeMenu() {
-	g_Menu->AddSubmenu("AutoCraft", "", Submenu_EntryMenu, 8, [](Submenu* sub) {
-		sub->AddBoolOption("AutoCraft", "", &crafting_boost);
-		sub->AddBoolOption("3x Craft", "", &craft_triple);
-	});
-
+void InitializeHooks() {
 	logger.log(Logger::L_INFO, "Adding Hooks...");
 	{
 #pragma warning(disable : 4101)
@@ -291,25 +280,10 @@ void InitializeMenu() {
 	bInitialized = true;
 }
 
-void NativeMain() {
-	return;
+void update() {
 }
 
-#pragma warning(disable : 28159)
-void WaitAndDraw(unsigned ms) {
-	DWORD time = GetTickCount() + ms;
-	bool waited = false;
-	while (GetTickCount() < time || !waited) {
-		WAIT(0);
-		waited = true;
-		if (g_Menu) {
-			g_Menu->Update();
-		}
-	}
-}
-#pragma warning(default : 28159)
-
-void ScriptMain() {
+void main() {
 #if ALLOCATE_CONSOLE
 	AllocateConsole("Debug");
 #endif
@@ -318,28 +292,19 @@ void ScriptMain() {
 	m_CurrentScriptThread = sc.scan("48 89 2D ? ? ? ? 48 89 2D ? ? ? ? 48 8B 04 F9").Add(3).Rip().As<rage::scrThread**>();
 	GetNativeHandler = sc.scan("E8 ? ? ? ? 42 8B 9C FE").Add(1).Rip().As<_getnativehandler>();
 
-	if (!g_Menu) g_Menu = std::make_unique<CNativeMenu>();
-	if (!g_EventHandler) g_EventHandler = std::make_unique<CEventHandler>();
 	if (!g_HookHandler) g_HookHandler = std::make_unique<CHookHandler>();
 
-	if (!bInitialized) InitializeMenu();  // Make sure to call InitializeMenu() before calling any other CNativeMenu (g_Menu) function
-
-	g_Menu->GetSubmenu(Submenu_EntryMenu)->GetOption(g_Menu->GetSubmenu(Submenu_EntryMenu)->GetNumberOfOptions() - 1)->Execute();
-
-	g_Menu->GoToSubmenu(Submenu_EntryMenu);	 // We only need to do this manually ONCE. It's automatic. See comment inside function.
-
-	if (!UIUtil::GetScreenDimensions()) {
-		logger.log(Logger::L_WARNING, "Failed to get Red Dead Redemption 2 game window dimensions. The UI may be sized incorrectly.");
-	}
+	if (!bInitialized) InitializeHooks();  // Make sure to call InitializeMenu() before calling any other CNativeMenu (g_Menu) function
 
 	while (true) {
-		// This is required. Do not remove.
-		// This makes the menu render everything.
-		g_Menu->Update();
-		g_EventHandler->Tick();
-
+		update();
 		WAIT(0);
 	}
+}
+
+void ScriptMain() {
+	srand(GetTickCount());
+	main();
 }
 
 // TODO: use objects

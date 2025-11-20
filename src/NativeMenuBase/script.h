@@ -6,8 +6,6 @@
 #include "..\..\inc\types.h"
 #include "..\..\inc\enums.h"
 #include "..\..\inc\main.h"
-#include "common.hpp"
+//#include "common.hpp"
 
 void ScriptMain();
-void NativeMain();
-void WaitAndDraw(unsigned ms);

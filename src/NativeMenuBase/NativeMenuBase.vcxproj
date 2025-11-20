@@ -16,12 +16,9 @@
     <ClCompile Include="Logger.cpp" />
     <ClCompile Include="rage.hpp" />
     <ClCompile Include="scanner.cpp" />
-    <ClCompile Include="UI\Menu.cpp" />
     <ClCompile Include="script.cpp" />
-    <ClCompile Include="UI\Drawing.cpp" />
     <ClCompile Include="keyboard.cpp" />
     <ClCompile Include="main.cpp" />
-    <ClCompile Include="UI\UIUtil.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\inc\main.h" />
@@ -40,23 +37,11 @@
     <ClInclude Include="eventhandler.hpp" />
     <ClInclude Include="globals.h" />
     <ClInclude Include="hookhandler.hpp" />
-    <ClInclude Include="log.h" />
     <ClInclude Include="Logger.h" />
     <ClInclude Include="scanner.hpp" />
-    <ClInclude Include="UI\Drawing.h" />
     <ClInclude Include="common.hpp" />
-    <ClInclude Include="UI\Menu.hpp" />
     <ClInclude Include="script.h" />
     <ClInclude Include="keyboard.h" />
-    <ClInclude Include="UI\Options\BoolOption.h" />
-    <ClInclude Include="UI\Options\EmptyOption.h" />
-    <ClInclude Include="UI\Options\Option.h" />
-    <ClInclude Include="UI\Options\RegularOption.h" />
-    <ClInclude Include="UI\Options\SubmenuOption.h" />
-    <ClInclude Include="UI\Options\VectorOption.h" />
-    <ClInclude Include="UI\Submenu.hpp" />
-    <ClInclude Include="UI\SubmenuIDs.h" />
-    <ClInclude Include="UI\UIUtil.h" />
     <ClInclude Include="util.hpp" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
@@ -97,7 +82,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;_USRDLL;Pools_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
+      <RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>
       <FloatingPointModel>Fast</FloatingPointModel>
       <LanguageStandard>stdcpplatest</LanguageStandard>
     </ClCompile>

@@ -6,7 +6,6 @@
 #include <string>
 #include <ctime>
 #include <iomanip>
-// #include "log.h"
 
 class Logger {
 public:
