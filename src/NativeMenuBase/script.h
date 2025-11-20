@@ -6,6 +6,5 @@
 #include "..\..\inc\types.h"
 #include "..\..\inc\enums.h"
 #include "..\..\inc\main.h"
-//#include "common.hpp"
 
 void ScriptMain();
